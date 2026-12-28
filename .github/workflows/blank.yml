@@ -12,16 +12,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unzip project
+      - name: Unzip & patch project
         run: |
           mkdir -p /tmp/project
           ZIP_FILE=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
-          if [ -z "$ZIP_FILE" ]; then
-            echo "File ZIP tidak ditemukan di repository"
-            exit 1
-          fi
           unzip -o "$ZIP_FILE" -d /tmp/project
           PROJ_DIR=$(dirname "$(find /tmp/project -name "settings.gradle" | head -n 1)")
+          python3 -c '
+          p = "'"$PROJ_DIR"'/app/src/main/java/id/minimal/launcher/MainActivity.java"
+          s = open(p).read()
+          s = s.replace("Folder \"\" + name + \"\" siap", "Folder \\\"\" + name + \"\\\" siap")
+          s = s.replace("Hapus folder \"\" + folderName + \"\"\"", "Hapus folder \\\"\" + folderName + \"\\\"\"")
+          open(p, "w").write(s)
+          '
           echo "PROJ_DIR=$PROJ_DIR" >> $GITHUB_ENV
 
       - name: Set up JDK 17
